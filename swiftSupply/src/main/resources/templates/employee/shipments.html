@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Manage Shipments')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h3 class="card-title-gold"><i class="fa-solid fa-truck-ramp-box me-2"></i>Shipments Delivery & Dispatches</h3>
+        <a th:href="@{/employee/dashboard}" class="btn btn-outline-gold"><i class="fa-solid fa-arrow-left me-2"></i>Back to Portal</a>
+    </div>
+
+    <!-- Alert Notifications -->
+    <div class="alert alert-success py-2 small" th:if="${param.success != null}">
+        Shipment successfully dispatched and tracking started!
+    </div>
+
+    <div class="row g-4">
+        <!-- Create Shipment Form (Only for Inventory Manager) -->
+        <div class="col-lg-4" th:if="${employeeRole == 'Inventory Manager'}">
+            <div class="dashboard-card">
+                <h4 class="dashboard-card-title"><i class="fa-solid fa-truck-moving me-2"></i>Dispatch Shipment</h4>
+                
+                <form th:action="@{/employee/shipments/create}" method="post" th:if="${!orders.isEmpty()}">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Select Confirmed Order</label>
+                        <select name="orderId" class="form-select form-control-light" required>
+                            <option th:each="ord : ${orders}" th:value="${ord.orderId}" th:text="'Order #' + ${ord.orderId} + ' - ' + ${ord.customer.name} + ' (' + ${ord.customer.phone} + ')'">Order</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Assign Delivery Agent (Courier)</label>
+                        <select name="employeeId" class="form-select form-control-light" required>
+                            <option th:each="emp : ${employees}" 
+                                    th:if="${emp.role == 'Delivery Dispatcher'}"
+                                    th:value="${emp.employeeId}" 
+                                    th:text="${emp.name} + ' (' + ${emp.phone} + ')'">Employee</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Shipment Date</label>
+                        <input type="date" name="shipDate" class="form-control form-control-light" required th:value="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}" th:min="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}">
+                    </div>
+                    <button type="submit" class="btn btn-gold w-100 py-2" style="background-color: var(--primary-bg); color: white;">
+                        <i class="fa-solid fa-paper-plane me-2"></i>Dispatch Package
+                    </button>
+                </form>
+
+                <div class="text-center text-muted py-4" th:if="${orders.isEmpty()}">
+                    <i class="fa-solid fa-clipboard-question fa-3x mb-3 text-muted"></i>
+                    <p>No orders currently waiting for dispatch.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shipments List -->
+        <div th:class="${employeeRole == 'Delivery Dispatcher'} ? 'col-lg-12' : 'col-lg-8'">
+            <div class="dashboard-card">
+                <h4 class="dashboard-card-title"><i class="fa-solid fa-list-check me-2"></i>Active Transit & Delivery Logs</h4>
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>Shipment ID</th>
+                                <th>Order ID</th>
+                                <th>Ship Date</th>
+                                <th>Courier Assigned</th>
+                                <th>Delivery Address</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ship : ${shipments}">
+                                <td><strong th:text="'#SHIP' + ${ship.shipmentId}">ID</strong></td>
+                                <td><strong th:text="'#' + ${ship.order.orderId}">Order</strong></td>
+                                <td th:text="${ship.shipDate}">Date</td>
+                                <td>
+                                    <span th:text="${ship.employee != null ? ship.employee.name : 'Unassigned'}">Employee</span><br>
+                                    <small class="text-muted" th:if="${ship.employee != null}" th:text="${ship.employee.phone}"></small>
+                                </td>
+                                <td>
+                                    <span th:text="${ship.order != null && ship.order.customer != null ? ship.order.customer.address : 'N/A'}">Address</span><br>
+                                    <small class="text-muted" th:if="${ship.order != null && ship.order.customer != null}" th:text="'Phone: ' + ${ship.order.customer.phone}"></small>
+                                </td>
+                                <td>
+                                    <span class="badge badge-status" th:text="${ship.status}"
+                                          th:classappend="${ship.status == 'In Transit'} ? 'badge-shipped' : (${ship.status == 'Delivered'} ? 'badge-delivered' : 'badge-cancelled')">Status</span>
+                                </td>
+                                <td>
+                                    <!-- If Inventory Manager: can delete/reset shipment (to fix dispatch mistakes) -->
+                                    <div th:if="${employeeRole == 'Inventory Manager'}">
+                                        <form th:action="@{/employee/shipments/delete/{id}(id=${ship.shipmentId})}" method="post" class="m-0" onsubmit="return confirm('Are you sure you want to delete this shipment? The order status will revert to Processing.');">
+                                            <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can me-1"></i>Delete</button>
+                                        </form>
+                                    </div>
+                                    
+                                    <!-- If Delivery Dispatcher (Courier) -->
+                                    <div th:if="${employeeRole == 'Delivery Dispatcher'}">
+                                        <th:block th:if="${ship.status == 'In Transit'}">
+                                            <form th:action="@{/employee/shipments/update-status}" method="post" class="d-flex g-1 m-0">
+                                                <input type="hidden" name="shipmentId" th:value="${ship.shipmentId}">
+                                                <select name="status" class="form-select form-select-sm form-control-light me-2" required style="width: 125px; padding: 2px 5px; font-size: 0.8rem;">
+                                                    <option value="Delivered">Delivered</option>
+                                                    <option value="Cancelled">Cancelled</option>
+                                                </select>
+                                                <button type="submit" class="btn btn-gold btn-sm" style="background-color: var(--primary-bg); color: white;"><i class="fa-solid fa-check"></i></button>
+                                            </form>
+                                        </th:block>
+                                        <span th:unless="${ship.status == 'In Transit'}" class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Completed</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${shipments.isEmpty()}">
+                                <td colspan="7" class="text-center text-muted">No shipments logged yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

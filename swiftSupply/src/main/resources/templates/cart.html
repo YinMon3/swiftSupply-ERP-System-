@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Swift Supply - Cart')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-5">
+    <h3 class="mb-4 card-title-gold"><i class="fa-solid fa-cart-shopping me-2"></i>Shopping Cart</h3>
+
+    <div class="row g-4" th:if="${!cartItems.isEmpty()}">
+        <!-- Cart Items List -->
+        <div class="col-lg-8">
+            <div class="card bg-dark border-secondary p-3 shadow-lg">
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Product</th>
+                                <th>Unit Price</th>
+                                <th>Quantity</th>
+                                <th>Total</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="entry : ${cartItems}">
+                                <td>
+                                    <img th:src="${entry.key.imagePath}" width="60" height="60" class="rounded object-fit-cover" th:alt="${entry.key.productName}">
+                                </td>
+                                <td>
+                                    <strong th:text="${entry.key.productName}">Product</strong><br>
+                                    <span class="badge bg-secondary btn-sm" th:text="${entry.key.category}">Category</span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(entry.key.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' MMK'">Price</td>
+                                <td>
+                                    <!-- Quantity Update Form -->
+                                    <form th:action="@{/cart/update}" method="post" class="d-flex align-items-center" style="max-width: 120px;">
+                                        <input type="hidden" name="productId" th:value="${entry.key.productId}">
+                                        <input type="number" name="quantity" th:value="${entry.value}" class="form-control form-control-sm form-control-light text-center me-2" min="1" required>
+                                        <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-rotate"></i></button>
+                                    </form>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(entry.key.unitPrice * entry.value, 0, 'COMMA', 0, 'POINT')} + ' MMK'">Total</td>
+                                <td>
+                                    <!-- Remove Form -->
+                                    <form th:action="@{/cart/remove}" method="post" class="m-0">
+                                        <input type="hidden" name="productId" th:value="${entry.key.productId}">
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary & Checkout Box -->
+        <div class="col-lg-4">
+            <div class="cart-total-box text-light">
+                <h4 class="card-title-gold mb-3 border-bottom pb-2">Order Summary</h4>
+                <div class="d-flex justify-content-between mb-3 fs-5">
+                    <span>Grand Total:</span>
+                    <strong class="text-warning" th:text="${#numbers.formatDecimal(grandTotal, 0, 'COMMA', 0, 'POINT')} + ' MMK'">0 MMK</strong>
+                </div>
+
+                <!-- Session Customer Checkout -->
+                <div th:if="${session.loggedInCustomer != null}">
+                    <div class="mb-3 p-3 bg-secondary rounded text-white-50 small">
+                        <h6 class="text-warning mb-1">Delivery Info</h6>
+                        <p class="mb-1" th:text="${session.loggedInCustomer.name}">Customer Name</p>
+                        <p class="mb-1" th:text="${session.loggedInCustomer.phone}">Phone</p>
+                        <p class="mb-0" th:text="${session.loggedInCustomer.address}">Address</p>
+                    </div>
+
+                    <form th:action="@{/cart/checkout}" method="post">
+                        <button type="submit" class="btn btn-gold w-100 py-3 fs-5">
+                            <i class="fa-solid fa-credit-card me-2"></i>Place Order
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Unauthenticated user warning -->
+                <div th:unless="${session.loggedInCustomer != null}">
+                    <div class="alert alert-warning small text-dark">
+                        * Please login as a customer to checkout.
+                    </div>
+                    <a th:href="@{/login(role='Customer')}" class="btn btn-gold w-100 py-3 fs-5">
+                        <i class="fa-solid fa-right-to-bracket me-2"></i>Login and Checkout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty Cart state -->
+    <div class="text-center my-5 py-5" th:if="${cartItems.isEmpty()}">
+        <i class="fa-solid fa-cart-arrow-down fa-5x text-muted mb-4"></i>
+        <h4 class="text-muted">Your shopping cart is currently empty.</h4>
+        <a th:href="@{/}" class="btn btn-gold mt-3 px-4 py-2"><i class="fa-solid fa-shopping-bag me-2"></i>Browse Products</a>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

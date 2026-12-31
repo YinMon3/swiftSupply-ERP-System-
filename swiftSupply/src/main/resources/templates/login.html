@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Swift Supply - Sign In')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <!-- Center Card with white background & rounded corners, matching the dashboard style -->
+            <div class="dashboard-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="mb-2" style="font-size: 3rem; color: var(--primary-bg);">
+                        <i class="fa-solid fa-truck-ramp-box"></i>
+                    </div>
+                    <h3 class="font-weight-bold" style="color: var(--primary-bg); font-weight: 800; letter-spacing: 1px;">SIGN IN</h3>
+                    <p class="text-muted small">Access the Smart Logistics & Supply Chain System</p>
+                </div>
+
+                <!-- Error Messages -->
+                <div class="alert alert-danger py-2 small" th:if="${errorMessage != null}" th:text="${errorMessage}">
+                    Error details
+                </div>
+
+                <form th:action="@{/login}" method="post">
+                    <!-- Role select -->
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Portal Role</label>
+                        <select name="role" class="form-select form-control-light" required>
+                            <option value="Customer" th:selected="${role == 'Customer'}">Customer Portal</option>
+                            <option value="Employee" th:selected="${role == 'Employee'}">Employee Portal</option>
+                            <option value="Admin" th:selected="${role == 'Admin'}">Administrator Portal</option>
+                        </select>
+                    </div>
+
+                    <!-- Email with @gmail.com only validation -->
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fa-solid fa-envelope text-muted"></i></span>
+                            <input type="email" name="email" class="form-control form-control-light" 
+                                   required placeholder="yourname@gmail.com"
+                                   pattern="^[a-zA-Z0-9._%+-]+@gmail\.com$"
+                                   title="Only @gmail.com email addresses are allowed.">
+                        </div>
+                    </div>
+
+                    <!-- Password with >= 8 characters and special character validation -->
+                    <div class="mb-4">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fa-solid fa-key text-muted"></i></span>
+                            <input type="password" name="password" class="form-control form-control-light" 
+                                   required placeholder="Enter your password"
+                                   pattern="^(?=.*[!@#$%^&*()_+\-=\[\]{};':&quot;\\|,.<>\/?]).{8,}$"
+                                   title="Password must be at least 8 characters long and contain at least one special character.">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold w-100 py-2 fs-6" style="background-color: var(--primary-bg); color: white;">
+                        <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+                    </button>
+                </form>
+
+                <div class="text-center mt-4 border-top pt-3">
+                    <span class="text-muted">New Customer? </span>
+                    <a th:href="@{/register}" style="color: var(--primary-bg); font-weight: 700; text-decoration: none;">Create an Account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

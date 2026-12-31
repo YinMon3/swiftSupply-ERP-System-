@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Supplier Purchase Orders')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h3 class="card-title-gold"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Procurement & Purchase Orders</h3>
+        <a th:href="@{/employee/dashboard}" class="btn btn-outline-gold"><i class="fa-solid fa-arrow-left me-2"></i>Back to Dashboard</a>
+    </div>
+
+    <!-- Alert status -->
+    <div class="alert alert-success py-2 small" th:if="${param.success != null && param.success[0] == 'po_created'}">
+        Purchase Order successfully placed with Supplier! Status is set to 'Ordered'.
+    </div>
+    <div class="alert alert-success py-2 small" th:if="${param.success != null && param.success[0] == 'po_received'}">
+        Shipment received! Warehouse inventory has been successfully restocked.
+    </div>
+
+    <div class="row g-4">
+        <!-- Purchase Orders History -->
+        <div class="col-lg-8">
+            <div class="dashboard-card">
+                <h4 class="dashboard-card-title"><i class="fa-solid fa-history me-2"></i>Purchase Order History</h4>
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>PO ID</th>
+                                <th>Supplier</th>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Unit Cost</th>
+                                <th>Warehouse Dest.</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="po : ${purchaseOrders}">
+                                <td><strong th:text="'#PO-' + ${po.poId}">ID</strong></td>
+                                <td th:text="${po.supplier.supplierName}">Supplier</td>
+                                <td th:text="${po.product.productName}">Product</td>
+                                <td th:text="${po.quantity}">Quantity</td>
+                                <td th:text="${#numbers.formatDecimal(po.purchasePrice, 0, 'COMMA', 0, 'POINT')} + ' MMK'">Price</td>
+                                <td th:text="${po.warehouse.warehouseName}">Warehouse</td>
+                                <td>
+                                    <span class="badge" th:text="${po.status}"
+                                          th:classappend="${po.status == 'Ordered'} ? 'bg-warning text-dark' : 'bg-success text-white'">Status</span>
+                                </td>
+                                <td>
+                                    <form th:if="${po.status == 'Ordered'}" th:action="@{/employee/purchases/receive/{id}(id=${po.poId})}" method="post" class="m-0">
+                                        <button type="submit" class="btn btn-gold btn-sm py-1"><i class="fa-solid fa-box-open me-1"></i>Mark Received</button>
+                                    </form>
+                                    <span th:unless="${po.status == 'Ordered'}" class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Stocked</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${purchaseOrders.isEmpty()}">
+                                <td colspan="8" class="text-center text-muted">No purchase orders placed yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Issue New Purchase Order Form -->
+        <div class="col-lg-4">
+            <div class="dashboard-card">
+                <h4 class="dashboard-card-title"><i class="fa-solid fa-plus-circle me-2"></i>Issue Purchase Order</h4>
+                <form th:action="@{/employee/purchases/create}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">Select Supplier</label>
+                        <select name="supplierId" class="form-select form-control-light" required>
+                            <option value="">Choose Supplier...</option>
+                            <option th:each="sup : ${suppliers}" th:value="${sup.supplierId}" th:text="${sup.supplierName}">Supplier</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">Select Product</label>
+                        <select name="productId" class="form-select form-control-light" required>
+                            <option value="">Choose Product...</option>
+                            <option th:each="prod : ${products}" th:value="${prod.productId}" th:text="${prod.productName}">Product</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">Target Warehouse</label>
+                        <select name="warehouseId" class="form-select form-control-light" required>
+                            <option value="">Choose target warehouse...</option>
+                            <option th:each="wh : ${warehouses}" th:value="${wh.warehouseId}" th:text="${wh.warehouseName}">Warehouse</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">Order Quantity</label>
+                        <input type="number" name="quantity" class="form-control form-control-light" required min="1" placeholder="e.g. 500">
+                    </div>
+                    <button type="submit" class="btn btn-gold w-100 py-2 mt-3 fs-6">
+                        <i class="fa-solid fa-file-signature me-2"></i>Place Purchase Order
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

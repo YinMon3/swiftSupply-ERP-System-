@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Customer Dashboard')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h3 class="card-title-gold"><i class="fa-solid fa-box-open me-2"></i>My Orders & Shipment Tracking</h3>
+        <div class="text-white-50">Welcome, <strong th:text="${customerName}">Customer</strong></div>
+    </div>
+
+    <!-- Success notifications -->
+    <div class="alert alert-success py-2 small" th:if="${param.success != null && param.success[0] == 'ordered'}">
+        Your order has been placed successfully! Our logistics team is validating the order details. Thank you!
+    </div>
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="dashboard-card">
+                <h4 class="dashboard-card-title"><i class="fa-solid fa-clock-rotate-left me-2"></i>Order History</h4>
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Date Placed</th>
+                                <th>Delivery Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="order : ${orders}">
+                                <td><strong th:text="'#' + ${order.orderId}">ID</strong></td>
+                                <td th:text="${order.orderDate}">Date</td>
+                                <td>
+                                    <span class="badge badge-status" th:text="${order.status}"
+                                          th:classappend="${order.status == 'Pending'} ? 'badge-pending' : (${order.status == 'Processing'} ? 'badge-processing' : (${order.status == 'Shipped'} ? 'badge-shipped' : 'badge-delivered'))">Status</span>
+                                </td>
+                                <td>
+                                    <a th:href="@{/customer/orders/{id}(id=${order.orderId})}" class="btn btn-outline-gold btn-sm">
+                                        <i class="fa-solid fa-circle-info me-1"></i>View Details
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${orders.isEmpty()}">
+                                <td colspan="4" class="text-center text-muted">You haven't placed any orders yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

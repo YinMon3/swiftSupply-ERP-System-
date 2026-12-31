@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Swift Supply - Home')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-4">
+    <!-- Category & Search Section -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8 d-flex flex-wrap gap-2">
+            <a th:href="@{/}" class="category-btn" th:classappend="${selectedCategory == null} ? 'active'">All Categories</a>
+            <a th:href="@{/home(category='bag')}" class="category-btn" th:classappend="${selectedCategory == 'bag'} ? 'active'">Bags</a>
+            <a th:href="@{/home(category='cosmetics')}" class="category-btn" th:classappend="${selectedCategory == 'cosmetics'} ? 'active'">Cosmetics</a>
+            <a th:href="@{/home(category='electronic&accessories')}" class="category-btn" th:classappend="${selectedCategory == 'electronic&accessories'} ? 'active'">Electronics</a>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0" th:if="${searchQuery != null}">
+            <span>Search Result: "<strong><span th:text="${searchQuery}">Query</span></strong>"</span>
+        </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-4">
+        <div class="col" th:each="product : ${products}">
+            <div class="card product-card h-100">
+                <!-- Product Image -->
+                <a th:href="@{/product/{id}(id=${product.productId})}">
+                    <img th:src="${product.imagePath}" class="product-img" th:alt="${product.productName}">
+                </a>
+                
+                <div class="card-body d-flex flex-column">
+                    <span class="badge bg-secondary mb-2 align-self-start" th:text="${product.category}">Category</span>
+                    <a th:href="@{/product/{id}(id=${product.productId})}" class="text-decoration-none">
+                        <h5 class="product-title card-title" th:text="${product.productName}">Product Name</h5>
+                    </a>
+                    <p class="card-text text-muted flex-grow-1" th:text="${product.description}">Description...</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-2">
+                        <span class="product-price" th:text="${#numbers.formatDecimal(product.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' MMK'">Price</span>
+                        
+                        <!-- Add to Cart Form -->
+                        <form th:action="@{/cart/add}" method="post" class="m-0">
+                            <input type="hidden" name="productId" th:value="${product.productId}">
+                            <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-cart-plus me-1"></i>Add to Cart</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- No Products found -->
+        <div class="col-12 text-center my-5" th:if="${products.isEmpty()}">
+            <i class="fa-solid fa-box-open fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No products found.</h4>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

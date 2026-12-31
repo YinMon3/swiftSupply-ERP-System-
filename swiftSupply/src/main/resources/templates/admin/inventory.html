@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Manage Inventory & Stock Transfer')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h3 class="card-title-gold"><i class="fa-solid fa-dolly me-2"></i>Inventory Levels & Stock Transfers</h3>
+        <a th:href="@{/admin/dashboard}" class="btn btn-outline-gold"><i class="fa-solid fa-arrow-left me-2"></i>Back to Dashboard</a>
+    </div>
+
+    <!-- Notifications for stock transfers -->
+    <div class="alert alert-success py-2 small" th:if="${param.success != null}">
+        Stock successfully transferred between warehouses!
+    </div>
+    <div class="alert alert-danger py-2 small" th:if="${param.error != null}">
+        Stock transfer failed. Please verify if the source warehouse has sufficient quantities in stock.
+    </div>
+
+    <div class="row g-4">
+        <!-- Stock transfer form -->
+        <div class="col-lg-4">
+            <div class="dashboard-card">
+                <h4 class="dashboard-card-title"><i class="fa-solid fa-arrow-right-arrow-left me-2"></i>Transfer Stock</h4>
+                <form th:action="@{/admin/inventory/transfer}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Product to Transfer</label>
+                        <select name="productId" class="form-select form-control-light" required>
+                            <option th:each="prod : ${products}" th:value="${prod.productId}" th:text="${prod.productName}">Product</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Source Warehouse (From)</label>
+                        <select name="fromWarehouseId" class="form-select form-control-light" required>
+                            <option th:each="wh : ${warehouses}" th:value="${wh.warehouseId}" th:text="${wh.warehouseName}">Warehouse</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Target Warehouse (To)</label>
+                        <select name="toWarehouseId" class="form-select form-control-light" required>
+                            <option th:each="wh : ${warehouses}" th:value="${wh.warehouseId}" th:text="${wh.warehouseName}">Warehouse</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Transfer Quantity</label>
+                        <input type="number" name="quantity" class="form-control form-control-light" required min="1" placeholder="Quantity">
+                    </div>
+                    <button type="submit" class="btn btn-gold w-100 py-2" style="background-color: var(--primary-bg); color: white;">
+                        <i class="fa-solid fa-truck-moving me-2"></i>Confirm Transfer
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Inventory List -->
+        <div class="col-lg-8">
+            <div class="dashboard-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="dashboard-card-title m-0"><i class="fa-solid fa-boxes-stacked me-2"></i>Warehouse Inventory Stock</h4>
+                    <div style="width: 250px;">
+                        <input type="text" id="adminStockSearchInput" class="form-control form-control-light" placeholder="Search stock..." onkeyup="filterAdminStockTable()">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Warehouse</th>
+                                <th>Quantity In Stock</th>
+                                <th>Reorder Threshold</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminStockTableBody">
+                            <tr th:each="inv : ${inventories}">
+                                <td th:text="${inv.product.productName}">Product</td>
+                                <td th:text="${inv.warehouse.warehouseName}">Warehouse</td>
+                                <td>
+                                    <strong th:text="${inv.quantity}" th:classappend="${inv.quantity <= inv.reorderLevel} ? 'text-danger' : 'text-success'">0</strong>
+                                </td>
+                                <td th:text="${inv.reorderLevel}">Reorder Level</td>
+                                <td>
+                                    <span class="badge" th:text="${inv.quantity <= inv.reorderLevel} ? 'LOW STOCK' : 'IN STOCK'"
+                                          th:classappend="${inv.quantity <= inv.reorderLevel} ? 'bg-danger' : 'bg-success'">Status</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${inventories.isEmpty()}">
+                                <td colspan="5" class="text-center text-muted">No inventory records configured.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterAdminStockTable() {
+        var input = document.getElementById("adminStockSearchInput");
+        var filter = input.value.toLowerCase();
+        var tbody = document.getElementById("adminStockTableBody");
+        var tr = tbody.getElementsByTagName("tr");
+
+        for (var i = 0; i < tr.length; i++) {
+            var nameCol = tr[i].getElementsByTagName("td")[0];
+            var whCol = tr[i].getElementsByTagName("td")[1];
+            
+            if (nameCol || whCol) {
+                var nameText = nameCol.textContent || nameCol.innerText;
+                var whText = whCol.textContent || whCol.innerText;
+                
+                if (nameText.toLowerCase().indexOf(filter) > -1 || 
+                    whText.toLowerCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+</script>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

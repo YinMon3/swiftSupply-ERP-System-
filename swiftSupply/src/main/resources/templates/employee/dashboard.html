@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Employee Portal')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h3 class="card-title-gold"><i class="fa-solid fa-users-viewfinder me-2"></i>Employee Operations Dashboard</h3>
+        <a th:href="@{/employee/shipments}" class="btn btn-outline-gold" th:if="${employeeRole != 'Inventory Manager'}"><i class="fa-solid fa-truck-ramp-box me-2"></i>Manage Shipments</a>
+    </div>
+
+    <!-- Notifications for error messages -->
+    <div class="alert alert-danger py-2 small" th:if="${errorMessage != null}" th:text="${errorMessage}">
+        Error Alert Details
+    </div>
+    <div class="alert alert-danger py-2 small" th:if="${param.error != null && param.error[0] == 'transfer_failed'}">
+        Stock transfer failed. Check source warehouse stock availability.
+    </div>
+    <div class="alert alert-success py-2 small" th:if="${param.success != null && param.success[0] == 'confirmed'}">
+        Order successfully validated and confirmed!
+    </div>
+    <div class="alert alert-success py-2 small" th:if="${param.success != null && param.success[0] == 'transferred'}">
+        Inventory stock successfully transferred!
+    </div>
+
+    <div class="row g-4">
+        <!-- 1. Inventory Manager Dashboard -->
+        <th:block th:if="${employeeRole == 'Inventory Manager'}">
+            <!-- Left Column: Orders and Stock -->
+            <div class="col-lg-8">
+                <!-- Orders List -->
+                <div class="dashboard-card mb-4">
+                    <h4 class="dashboard-card-title"><i class="fa-solid fa-cart-shopping me-2"></i>Incoming Purchase Orders</h4>
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Date Placed</th>
+                                    <th>Customer</th>
+                                    <th>Products Ordered</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="order : ${orders}">
+                                    <td><strong th:text="'#' + ${order.orderId}">ID</strong></td>
+                                    <td th:text="${order.orderDate}">Date</td>
+                                    <td>
+                                        <span th:text="${order.customer != null ? order.customer.name : 'Unknown'}">Customer</span><br>
+                                        <small class="text-muted" th:text="${order.customer != null ? order.customer.phone : ''}"></small>
+                                    </td>
+                                    <td>
+                                        <div th:each="detail : ${order.orderDetails}" class="small mb-1">
+                                            <span th:text="${detail.product.productName}" class="font-weight-bold">Product</span> 
+                                            <span class="badge bg-secondary" th:text="'x' + ${detail.quantity}">x1</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-status" th:text="${order.status}"
+                                              th:classappend="${order.status == 'Pending'} ? 'badge-pending' : (${order.status == 'Processing'} ? 'badge-processing' : (${order.status == 'Shipped'} ? 'badge-shipped' : (${order.status == 'Cancelled'} ? 'badge-cancelled' : 'badge-delivered')))">Pending</span>
+                                    </td>
+                                    <td>
+                                        <!-- Actions if order is Pending -->
+                                        <div th:if="${order.status == 'Pending'}" class="d-flex align-items-center">
+                                            <form th:action="@{/employee/orders/confirm/{id}(id=${order.orderId})}" method="post" class="d-flex align-items-center m-0 me-2">
+                                                <select name="warehouseId" class="form-select form-select-sm form-control-light me-2" style="width: 140px;" required>
+                                                    <option value="">Warehouse...</option>
+                                                    <option th:each="wh : ${warehouses}" 
+                                                            th:value="${wh.warehouseId}" 
+                                                            th:selected="${(order.customer != null && #strings.containsIgnoreCase(order.customer.address, 'Yangon') && #strings.containsIgnoreCase(wh.warehouseName, 'Yangon')) || (order.customer != null && #strings.containsIgnoreCase(order.customer.address, 'Mandalay') && #strings.containsIgnoreCase(wh.warehouseName, 'Mandalay'))}"
+                                                            th:text="${wh.warehouseName}">Warehouse</option>
+                                                </select>
+                                                <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-clipboard-check me-1"></i>Confirm</button>
+                                            </form>
+                                            <form th:action="@{/employee/orders/cancel/{id}(id=${order.orderId})}" method="post" class="m-0" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                                                <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-circle-xmark me-1"></i>Cancel</button>
+                                            </form>
+                                        </div>
+                                        <span th:if="${order.status == 'Processing'}" class="text-success"><i class="fa-solid fa-check-double me-1"></i>Confirmed</span>
+                                        <span th:if="${order.status == 'Cancelled'}" class="text-danger"><i class="fa-solid fa-ban me-1"></i>Cancelled</span>
+                                        <span th:if="${order.status == 'Shipped' || order.status == 'Completed'}" class="text-info"><i class="fa-solid fa-truck-fast me-1"></i>Dispatched</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${orders.isEmpty()}">
+                                    <td colspan="6" class="text-center text-muted">No orders found in queue.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Stock Status -->
+                <div class="dashboard-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="dashboard-card-title m-0"><i class="fa-solid fa-boxes-stacked me-2"></i>Warehouse Inventory Stock</h4>
+                        <div style="width: 250px;">
+                            <input type="text" id="stockSearchInput" class="form-control form-control-light" placeholder="Search stock..." onkeyup="filterStockTable()">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Warehouse</th>
+                                    <th>Qty In Stock</th>
+                                    <th>Reorder Alert Level</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockTableBody">
+                                <tr th:each="inv : ${inventories}">
+                                    <td><strong th:text="${inv.product.productName}">Product</strong></td>
+                                    <td th:text="${inv.product.category}">Category</td>
+                                    <td th:text="${inv.warehouse.warehouseName}">Warehouse</td>
+                                    <td>
+                                        <strong th:text="${inv.quantity}" th:classappend="${inv.quantity <= inv.reorderLevel} ? 'text-danger' : 'text-success'">0</strong>
+                                    </td>
+                                    <td th:text="${inv.reorderLevel}">Reorder Level</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Stock Transfer -->
+            <div class="col-lg-4">
+                <div class="dashboard-card text-light bg-dark border-secondary">
+                    <h4 class="dashboard-card-title text-gold" style="color: var(--accent-gold) !important;"><i class="fa-solid fa-right-left me-2"></i>Transfer Stock</h4>
+                    <form th:action="@{/employee/inventory/transfer}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">From Warehouse</label>
+                            <select name="fromWarehouseId" class="form-select form-control-light" required>
+                                <option th:each="wh : ${warehouses}" th:value="${wh.warehouseId}" th:text="${wh.warehouseName}">Warehouse</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">To Warehouse</label>
+                            <select name="toWarehouseId" class="form-select form-control-light" required>
+                                <option th:each="wh : ${warehouses}" th:value="${wh.warehouseId}" th:text="${wh.warehouseName}">Warehouse</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">Select Product</label>
+                            <select name="productId" class="form-select form-control-light" required>
+                                <option th:each="prod : ${products}" th:value="${prod.productId}" th:text="${prod.productName}">Product</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold card-title-gold text-gold" style="font-size: 0.9rem;">Quantity</label>
+                            <input type="number" name="quantity" class="form-control form-control-light" min="1" required placeholder="Enter quantity">
+                        </div>
+                        <button type="submit" class="btn btn-gold w-100 py-2 fs-6 mt-3">
+                            <i class="fa-solid fa-exchange-alt me-2"></i>Initiate Transfer
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- 3. Delivery Dispatcher Dashboard -->
+        <th:block th:if="${employeeRole == 'Delivery Dispatcher'}">
+            <div class="col-12 text-center my-5 py-5 bg-dark border border-secondary rounded-3">
+                <i class="fa-solid fa-truck-fast fa-5x text-warning mb-4"></i>
+                <h3 class="card-title-gold text-gold">Welcome, Delivery Courier!</h3>
+                <p class="text-white-50 fs-5 mt-2">Access and manage your assigned deliveries and transit routes.</p>
+                <a th:href="@{/employee/shipments}" class="btn btn-gold btn-lg px-5 py-3 mt-4">
+                    <i class="fa-solid fa-route me-2"></i>Go to My Shipments Logs
+                </a>
+            </div>
+        </th:block>
+    </div>
+</div>
+
+<script>
+    function filterStockTable() {
+        var input = document.getElementById("stockSearchInput");
+        var filter = input.value.toLowerCase();
+        var tbody = document.getElementById("stockTableBody");
+        var tr = tbody.getElementsByTagName("tr");
+
+        for (var i = 0; i < tr.length; i++) {
+            var nameCol = tr[i].getElementsByTagName("td")[0];
+            var catCol = tr[i].getElementsByTagName("td")[1];
+            var whCol = tr[i].getElementsByTagName("td")[2];
+            
+            if (nameCol || catCol || whCol) {
+                var nameText = nameCol.textContent || nameCol.innerText;
+                var catText = catCol.textContent || catCol.innerText;
+                var whText = whCol.textContent || whCol.innerText;
+                
+                if (nameText.toLowerCase().indexOf(filter) > -1 || 
+                    catText.toLowerCase().indexOf(filter) > -1 || 
+                    whText.toLowerCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+</script>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>

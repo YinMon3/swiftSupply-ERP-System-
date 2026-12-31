@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Swift Supply - Register')}"></head>
+<body>
+
+<div th:replace="~{layout :: navbar}"></div>
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <!-- Centered form matching the dashboard aesthetic -->
+            <div class="dashboard-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="mb-2" style="font-size: 3rem; color: var(--primary-bg);">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <h3 class="font-weight-bold" style="color: var(--primary-bg); font-weight: 800; letter-spacing: 1px;">CREATE ACCOUNT</h3>
+                    <p class="text-muted small">Sign up to place orders and track shipments</p>
+                </div>
+
+                <!-- Error Messages -->
+                <div class="alert alert-danger py-2 small" th:if="${errorMessage != null}" th:text="${errorMessage}">
+                    Error details
+                </div>
+
+                <form th:action="@{/register}" method="post">
+                    <!-- Name -->
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Full Name</label>
+                        <input type="text" name="name" class="form-control form-control-light" required placeholder="e.g. John Doe">
+                    </div>
+
+                    <!-- Phone -->
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Phone Number</label>
+                        <input type="text" name="phone" class="form-control form-control-light" required placeholder="e.g. 09123456789">
+                    </div>
+
+                    <!-- Email with @gmail.com only validation -->
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Email Address</label>
+                        <input type="email" name="email" class="form-control form-control-light" 
+                               required placeholder="name@gmail.com"
+                               pattern="^[a-zA-Z0-9._%+-]+@gmail\.com$"
+                               title="Only @gmail.com email addresses are allowed.">
+                    </div>
+
+                    <!-- Password with >= 8 characters and special character validation -->
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Password</label>
+                        <input type="password" name="password" class="form-control form-control-light" 
+                               required placeholder="At least 8 characters with a special character"
+                               pattern="^(?=.*[!@#$%^&*()_+\-=\[\]{};':&quot;\\|,.<>\/?]).{8,}$"
+                               title="Password must be at least 8 characters long and contain at least one special character.">
+                    </div>
+
+                    <!-- Address -->
+                    <div class="mb-4">
+                        <label class="form-label font-weight-bold" style="color: var(--primary-bg); font-size: 0.9rem;">Delivery Address</label>
+                        <textarea name="address" rows="3" class="form-control form-control-light" required placeholder="Street Name, Ward, Township, City..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold w-100 py-2 fs-6" style="background-color: var(--primary-bg); color: white;">
+                        <i class="fa-solid fa-user-check me-2"></i>Sign Up
+                    </button>
+                </form>
+
+                <div class="text-center mt-4 border-top pt-3">
+                    <span class="text-muted">Already have an account? </span>
+                    <a th:href="@{/login}" style="color: var(--primary-bg); font-weight: 700; text-decoration: none;">Sign In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout :: footer}"></div>
+
+</body>
+</html>
